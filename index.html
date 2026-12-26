@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>汉字修理铺</title>
+<meta name="theme-color" content="#f8f1df">
+<meta name="description" content="交换偏旁，修好词语。48 关亲子汉字小游戏，支持离线游玩。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple.png">
+<link rel="icon" href="./192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3v.1"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -1)"/></symbol>
+<symbol id="redo" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+<symbol id="hint" viewBox="0 0 24 24"><path d="M9 17q0-1-2-3a7 7 0 1 1 10 0q-2 2-2 3zM10 21h4M12 17v-6m-2-2 2 2 2-2"/></symbol>
+</defs></svg>
+<main>
+<header>
+  <button id="levels"><svg><use href="#grid"/></svg>选关</button>
+  <span></span>
+  <button id="audio" aria-label="音效"><svg><use href="#sound"/></svg></button>
+  <button id="guide" aria-label="玩法"><svg><use href="#help"/></svg></button>
+</header>
+<section class="brand">
+  <h1>汉字修理铺</h1>
+  <div class="meta"><span id="stage"></span><span id="moves"></span></div>
+</section>
+<section id="board" aria-label="待修词语"></section>
+<div id="tip" role="status"></div>
+<nav>
+  <button id="back"><svg><use href="#undo"/></svg>撤销</button>
+  <button id="clue"><svg><use href="#hint"/></svg>提示</button>
+  <button id="again"><svg><use href="#redo"/></svg>重来</button>
+</nav>
+</main>
+<dialog aria-labelledby="subtitle">
+  <div class="title"><h2 id="subtitle"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="content"></div>
+  <button id="primary"></button>
+</dialog>
+</body>
+</html>
