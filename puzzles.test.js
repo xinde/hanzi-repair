@@ -14,6 +14,7 @@ test('48 关的词条和初始布局完整', () => {
   assert.equal(puzzles.length, 48);
   puzzles.forEach((rows, i) => {
     const n = rows.length;
+    assert.equal(n, i < 36 ? 3 : 4);
     for (const attr of ['char', 'radical', 'word']) {
       assert.equal(new Set(rows.map(r => r[attr])).size, n);
     }
@@ -25,6 +26,11 @@ test('48 关的词条和初始布局完整', () => {
     const order = initial(i);
     assert.deepEqual([...order].sort(), rows.map((_, j) => j));
     assert.ok(order.every((x, j) => x !== j));
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        assert.equal(solved(swap(order, a, b)), false, '不能一次交换通关');
+      }
+    }
   });
 });
 

@@ -1,12 +1,26 @@
 import { puzzles, initial, swap, solved, suggest } from './puzzles.js';
 
 const $ = id => document.getElementById(id);
-const key = 'hanzi-repair:1';
+const key = 'hanzi-repair:2';
 const dialog = document.querySelector('dialog');
-const chapters = ['初识', '辨形', '巧手'];
+const chapters = [
+  { title: '初识', start: 0 },
+  { title: '辨形', start: 12 },
+  { title: '巧手', start: 36 },
+];
+const chapterOf = i => chapters.findLast(c => i >= c.start);
 const number = n => String(n + 1).padStart(2, '0');
 let saved;
-try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+try {
+  saved = JSON.parse(localStorage.getItem(key));
+  if (!saved) {
+    const old = JSON.parse(localStorage.getItem('hanzi-repair:1'));
+    // The old two-word scores are unbeatable on the new boards. Keep the original save intact.
+    if (old) saved = { ...old, best: Object.fromEntries(
+      Object.entries(old.best || {}).filter(([i]) => i >= chapters[1].start && i < puzzles.length)
+    ) };
+  }
+} catch {}
 let level = Number.isInteger(saved?.level) && puzzles[saved.level] ? saved.level : 0;
 let best = saved?.best && typeof saved.best === 'object' ? saved.best : {};
 let sound = saved?.sound !== false;
@@ -48,10 +62,10 @@ function show(title, html, label, action) {
 }
 function choose() {
   let html = '<p class="summary">已修好 ' + Object.keys(best).length + ' / ' + puzzles.length + ' 关 · 红点表示已完成</p>';
-  for (let n = 2; n <= 4; n++) {
-    html += '<b>' + chapters[n-2] + ' · ' + n + ' 个词</b><div class="levels">';
-    puzzles.forEach((p, i) => {
-      if (p.length === n) html += '<button data-level="' + i + '" class="' +
+  for (const chapter of chapters) {
+    html += '<b>' + chapter.title + ' · ' + puzzles[chapter.start].length + ' 个词</b><div class="levels">';
+    puzzles.forEach((_, i) => {
+      if (chapterOf(i) === chapter) html += '<button data-level="' + i + '" class="' +
         (i === level ? 'current ' : '') + (best[i] ? 'done' : '') +
         '" aria-label="第' + (i+1) + '关' + (best[i] ? '，最佳' + best[i] + '步' : '') + '">' + number(i) + '</button>';
     });
@@ -83,12 +97,12 @@ function complete() {
 }
 function render() {
   const rows = puzzles[level], won = solved(order);
-  $('stage').textContent = chapters[rows.length-2] + ' · 第 ' + number(level) + ' 关';
+  $('stage').textContent = chapterOf(level).title + ' · 第 ' + number(level) + ' 关';
   $('moves').textContent = moves + ' 步';
   $('board').dataset.count = rows.length;
   $('board').innerHTML = rows.map(({ word, index }, i) => {
     const { char, radical } = rows[order[i]];
-    const fixed = order[i] === i, active = selected === i;
+    const fixed = won || (rows.length === 4 && order[i] === i), active = selected === i;
     const letters = [...word]; letters[index] = char;
     return '<button data-index="' + i + '" class="row ' +
       (fixed ? 'fixed' : active ? 'chosen' : hint?.includes(i) ? 'suggest' : '') +
@@ -103,7 +117,7 @@ function render() {
   if (won) $('tip').textContent = '全部修好，点「释义」查看词义并继续';
   else if (hint) $('tip').textContent = '第 ' + (hint[0]+1) + ' 行 · ' + rows[hint[0]].clue + '，试试交换标出的两行';
   else if (selected !== -1) $('tip').textContent = '已选「' + rows[order[selected]].radical + '」，再点一行交换';
-  else $('tip').innerHTML = '<span>依次点两行，交换<b>红色偏旁</b>，修好词语</span>';
+  else $('tip').innerHTML = '<span>依次点两行交换<b>偏旁</b>，' + (rows.length === 3 ? '三个词全对才盖印' : '修好一个锁定一个') + '</span>';
   soundIcon();
 }
 function soundIcon() {
@@ -125,12 +139,12 @@ $('board').onclick = e => {
     order = swap(order, selected, i);
     moves++;
     const won = solved(order), fixed = order[i] === i || order[selected] === selected;
-    tap(won ? 990 : fixed ? 740 : 310);
+    tap(won ? 990 : order.length === 3 ? 490 : fixed ? 740 : 310);
     if (won) best[level] = Math.min(moves, best[level] || Infinity);
     selected = -1; hint = null;
     save(); render();
     if (won) return complete();
-    if (!fixed) $('tip').textContent = '还有词没对上，换一组偏旁试试';
+    if (order.length === 4 && !fixed) $('tip').textContent = '还有词没对上，换一组偏旁试试';
   }
   if (keyboard) ($('board').children[i].disabled ? $('board').querySelector(':enabled') : $('board').children[i])?.focus();
 };
@@ -142,14 +156,16 @@ $('back').onclick = () => {
 $('again').onclick = () => { tap(); start(level); };
 $('clue').onclick = () => {
   if (solved(order)) return complete();
-  hint = suggest(order, selected); tap(); render();
+  hint = suggest(order, selected);
+  if (!hint.includes(selected)) selected = -1;
+  tap(); render();
 };
 $('audio').onclick = () => { sound = !sound; soundIcon(); tap(); save(); };
 $('levels').onclick = choose;
 $('guide').onclick = () => show('修字手册',
   '<p>每行左边的小方块，是红字的左偏旁。每关的红字都有相同的右半边。</p>' +
-  '<p>依次点两行交换偏旁，再点已选行可以取消。例如「清天」和「晴水」交换氵和日，就成了「晴天」和「清水」。</p>' +
-  '<p>修好的词会盖上绿印，暂时锁定。点「提示」看词义和建议，点「撤销」可以退回上一步。</p>' +
+  '<p>依次点两行交换偏旁，再点已选行可以取消。例如把「请天、晴水、清问」修成「晴天、清水、请问」。</p>' +
+  '<p>三词关全部修对才盖印。四词关每修好一个词就盖印锁定。点「提示」看词义和建议，点「撤销」退回上一步。</p>' +
   '<p class="summary">进度自动保存在本机。所有关卡都可以自由选择。</p>', '开始修字');
 $('close').onclick = () => dialog.close();
 render();

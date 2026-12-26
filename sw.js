@@ -1,8 +1,10 @@
 const prefix = 'hanzi-repair-';
-const version = prefix + '1';
+const version = prefix + '2';
 const files = ['./','./index.html','./style.css','./land.svg','./app.js','./puzzles.js','./192.png','./512.png','./apple.png','./manifest.webmanifest'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(version)
+    .then(cache => cache.addAll(files.map(path => new Request(path, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys()
